@@ -178,7 +178,8 @@ exports.countInMeter = countInMeter;
 /**
  * Golden ages in `game`: the record's handler, its classes, and the rules that:
  *  - at the start of each player's turn, ahead of the set's pass over their cities' yields, discharge a golden age
- *    that has ended, then start one from the meter if it has filled (emptying it), adding to that turn's yields;
+ *    that has ended, then start one from the meter if it has filled (emptying it), adding to that turn's yields, though
+ *    a full meter waits for one already on to end;
  *  - in that pass, count each city in its player's meter once a turn, from the yields the pass worked out
  *    (`GoldenAgeMeterPoints`, the set's glue's), as its first yield is processed, while its player has no golden age
  *    on: the meter rests during one, as Civilization V's does;
@@ -199,7 +200,9 @@ const registerGoldenAges = (game, { prefix = 'base-golden-age', turnStart = new 
             game.pendingEffects.discharge(goldenAge);
         }
         const meter = game.extension(GoldenAgeMeter_1.goldenAgeMeters).getByPlayer(player);
+        // A full meter waits for a golden age already on to end, as it rests during one.
         if (meter !== null &&
+            !(0, exports.inGoldenAge)(player, game, turn) &&
             meter.points() > 0 &&
             meter.points() >= (0, exports.meterThresholdOf)(player, game)) {
             meter.empty();

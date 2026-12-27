@@ -303,6 +303,30 @@ describe('the golden age meter', (): void => {
     expect(meterOf(player, game).points).to.equal(100);
   });
 
+  it('should hold a full meter until a golden age already on ends', async (): Promise<void> => {
+    const { game, player, turn } = await setUp(meter(100, 200));
+
+    // Full after the second turn's pass, when great people start a golden age: the third to the tenth turns'.
+    turn();
+    turn();
+    expect(meterOf(player, game).points).to.equal(200);
+    startGoldenAge(player, GREAT_PEOPLE, game);
+
+    for (let i = 0; i < 8; i++) {
+      turn();
+      expect(meterOf(player, game).points).to.equal(200);
+      expect(game.extension(goldenAgesStarted).count(player, METER)).to.equal(
+        0
+      );
+    }
+
+    // It ends on the eleventh turn, so the meter's starts then.
+    turn();
+    expect(game.extension(goldenAgesStarted).count(player, METER)).to.equal(1);
+    expect(meterOf(player, game).points).to.equal(0);
+    expect(turnsLeft(player, game)).to.equal(8);
+  });
+
   it("should read nothing into a game it isn't counting yet", async (): Promise<void> => {
     const { game, player } = await setUp(meter(3, 1000));
 

@@ -13,7 +13,7 @@ Golden ages for civ-clone, for any rule set's glue to use.
   pass over its yields, what its `GoldenAgeMeterPoints` rules give from those yields. It never goes below nought. When
   it reaches what `GoldenAgeMeterThreshold` says, at the start of its player's turn, a golden age starts and it empties.
   It rests while its player has a golden age on, from whatever cause, as Civilization V's does: nothing is added or
-  taken away until that golden age ends.
+  taken away until that golden age ends, and a meter that filled just before one waits for it to end.
 - **Great person points** are doubled while one adds to its player's yields (`GoldenAgePointsFactor`).
 
 ## Rules
