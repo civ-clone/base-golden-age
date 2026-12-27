@@ -93,7 +93,7 @@ describe('golden ages', (): void => {
     const { game, passes, player, turn } = await setUp(meter(100, 250));
 
     // 100 a turn: full after the third turn's pass, so it starts at the fourth turn's start, and adds to its last on
-    //  the eleventh (the meter, at 500 next, fills again on the ninth's start, lengthening it).
+    //  the eleventh (the meter rests meanwhile, so nothing lengthens it).
     for (let i = 0; i < 8; i++) {
       turn();
     }
@@ -270,11 +270,61 @@ describe('the golden age meter', (): void => {
     }
 
     expect(inGoldenAge(player, game)).to.equal(true);
-    // The third turn's pass came after the meter emptied at its start.
-    expect(meterOf(player, game)).to.eql({ points: 100, threshold: 450 });
+    // Emptied at the third turn's start, and resting through its golden age.
+    expect(meterOf(player, game)).to.eql({ points: 0, threshold: 450 });
 
     startGoldenAge(player, GREAT_PEOPLE, game);
     expect(meterOf(player, game).threshold).to.equal(450);
+  });
+
+  it('should rest while a golden age is on, from the meter or from great people, and go on once it ends', async (): Promise<void> => {
+    const { game, player, turn } = await setUp(meter(100, 250));
+
+    // Full after the third turn's pass: the golden age adds to the fourth to the eleventh turns' yields.
+    for (let i = 0; i < 3; i++) {
+      turn();
+    }
+
+    expect(meterOf(player, game).points).to.equal(300);
+
+    for (let i = 0; i < 8; i++) {
+      turn();
+      expect(inGoldenAge(player, game)).to.equal(true);
+      expect(meterOf(player, game).points).to.equal(0);
+    }
+
+    turn();
+    expect(inGoldenAge(player, game)).to.equal(false);
+    expect(meterOf(player, game).points).to.equal(100);
+
+    // One from great people rests it too, from the turn after it starts (this turn's pass had come already).
+    startGoldenAge(player, GREAT_PEOPLE, game);
+    turn();
+    expect(meterOf(player, game).points).to.equal(100);
+  });
+
+  it('should hold a full meter until a golden age already on ends', async (): Promise<void> => {
+    const { game, player, turn } = await setUp(meter(100, 200));
+
+    // Full after the second turn's pass, when great people start a golden age: the third to the tenth turns'.
+    turn();
+    turn();
+    expect(meterOf(player, game).points).to.equal(200);
+    startGoldenAge(player, GREAT_PEOPLE, game);
+
+    for (let i = 0; i < 8; i++) {
+      turn();
+      expect(meterOf(player, game).points).to.equal(200);
+      expect(game.extension(goldenAgesStarted).count(player, METER)).to.equal(
+        0
+      );
+    }
+
+    // It ends on the eleventh turn, so the meter's starts then.
+    turn();
+    expect(game.extension(goldenAgesStarted).count(player, METER)).to.equal(1);
+    expect(meterOf(player, game).points).to.equal(0);
+    expect(turnsLeft(player, game)).to.equal(8);
   });
 
   it("should read nothing into a game it isn't counting yet", async (): Promise<void> => {
@@ -471,8 +521,9 @@ describe('saving', (): void => {
     registerClasses(game);
     game.classes.register(Plains, Testers);
     turn();
-    startGoldenAge(player, GREAT_PEOPLE, game);
     turn();
+    // After this turn's pass: the meter counted it, then rests from the next.
+    startGoldenAge(player, GREAT_PEOPLE, game);
 
     const file = save(game, { name: 'test', createdAt: 0 }),
       loaded = gameForLoad(game);

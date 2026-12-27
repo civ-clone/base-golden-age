@@ -290,9 +290,11 @@ export interface GoldenAgeOptions {
 /**
  * Golden ages in `game`: the record's handler, its classes, and the rules that:
  *  - at the start of each player's turn, ahead of the set's pass over their cities' yields, discharge a golden age
- *    that has ended, then start one from the meter if it has filled (emptying it), adding to that turn's yields;
+ *    that has ended, then start one from the meter if it has filled (emptying it), adding to that turn's yields, though
+ *    a full meter waits for one already on to end;
  *  - in that pass, count each city in its player's meter once a turn, from the yields the pass worked out
- *    (`GoldenAgeMeterPoints`, the set's glue's), as its first yield is processed;
+ *    (`GoldenAgeMeterPoints`, the set's glue's), as its first yield is processed, while its player has no golden age
+ *    on: the meter rests during one, as Civilization V's does;
  *  - multiply a city's great person points by its `GoldenAgePointsFactor` (2 without) while a golden age adds to its
  *    yields (`goldenAgeApplies`);
  *  - end a defeated player's golden age, with its `GoldenAgeEnded` rules.
@@ -326,8 +328,10 @@ export const registerGoldenAges = (
 
         const meter = game.extension(goldenAgeMeters).getByPlayer(player);
 
+        // A full meter waits for a golden age already on to end, as it rests during one.
         if (
           meter !== null &&
+          !inGoldenAge(player, game, turn) &&
           meter.points() > 0 &&
           meter.points() >= meterThresholdOf(player, game)
         ) {
@@ -346,10 +350,13 @@ export const registerGoldenAges = (
       `${prefix}:city/process-yield/meter`,
       new Criterion(
         (cityYield: Yield, city: City): boolean =>
-          !city.destroyed() && !isBarbarian(city.player())
+          !city.destroyed() &&
+          !isBarbarian(city.player()) &&
+          !inGoldenAge(city.player(), game)
       ),
       new Effect((cityYield: Yield, city: City, cityYields: Yield[]): void => {
-        if (city.destroyed()) {
+        // (rechecked, as the set's other rules for this yield may have changed it since the criteria were checked)
+        if (city.destroyed() || inGoldenAge(city.player(), game)) {
           return;
         }
 
