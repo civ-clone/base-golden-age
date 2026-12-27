@@ -180,7 +180,8 @@ exports.countInMeter = countInMeter;
  *  - at the start of each player's turn, ahead of the set's pass over their cities' yields, discharge a golden age
  *    that has ended, then start one from the meter if it has filled (emptying it), adding to that turn's yields;
  *  - in that pass, count each city in its player's meter once a turn, from the yields the pass worked out
- *    (`GoldenAgeMeterPoints`, the set's glue's), as its first yield is processed;
+ *    (`GoldenAgeMeterPoints`, the set's glue's), as its first yield is processed, while its player has no golden age
+ *    on: the meter rests during one, as Civilization V's does;
  *  - multiply a city's great person points by its `GoldenAgePointsFactor` (2 without) while a golden age adds to its
  *    yields (`goldenAgeApplies`);
  *  - end a defeated player's golden age, with its `GoldenAgeEnded` rules.
@@ -206,8 +207,11 @@ const registerGoldenAges = (game, { prefix = 'base-golden-age', turnStart = new 
         }
     })), new Defeated_1.default(`${prefix}:player/defeated/golden-age`, new Effect_1.default((player) => {
         (0, exports.endGoldenAge)(player, game);
-    })), new ProcessYield_1.default(`${prefix}:city/process-yield/meter`, new Criterion_1.default((cityYield, city) => !city.destroyed() && !(0, isBarbarian_1.default)(city.player())), new Effect_1.default((cityYield, city, cityYields) => {
-        if (city.destroyed()) {
+    })), new ProcessYield_1.default(`${prefix}:city/process-yield/meter`, new Criterion_1.default((cityYield, city) => !city.destroyed() &&
+        !(0, isBarbarian_1.default)(city.player()) &&
+        !(0, exports.inGoldenAge)(city.player(), game)), new Effect_1.default((cityYield, city, cityYields) => {
+        // (rechecked, as the set's other rules for this yield may have changed it since the criteria were checked)
+        if (city.destroyed() || (0, exports.inGoldenAge)(city.player(), game)) {
             return;
         }
         (0, exports.countInMeter)(city, cityYields, game, game.turn.value());

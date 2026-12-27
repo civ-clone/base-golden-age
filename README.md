@@ -12,6 +12,8 @@ Golden ages for civ-clone, for any rule set's glue to use.
 - **The happiness meter,** saved for each player: each of their cities adds to it once a turn, during the set's own
   pass over its yields, what its `GoldenAgeMeterPoints` rules give from those yields. It never goes below nought. When
   it reaches what `GoldenAgeMeterThreshold` says, at the start of its player's turn, a golden age starts and it empties.
+  It rests while its player has a golden age on, from whatever cause, as Civilization V's does: nothing is added or
+  taken away until that golden age ends.
 - **Great person points** are doubled while one adds to its player's yields (`GoldenAgePointsFactor`).
 
 ## Rules
